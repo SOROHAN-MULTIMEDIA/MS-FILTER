@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="LSg5FX" name="MS Filter" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.6.0"
+              companyName="SOROHAN MULTIMEDIA" companyWebsite="&#9;https://github.com/SOROHAN-MULTIMEDIA"
+              pluginDesc="Stereo and Mid/Side Filter and Saturation" companyCopyright="Copyright &#169; 2026 Mihai Sorohan">
   <MAINGROUP id="ctdjYW" name="MS Filter">
     <GROUP id="{E8971ACF-82DD-CD7E-B655-4AE48819E0D7}" name="Source">
       <FILE id="SA7nwV" name="PluginProcessor.cpp" compile="1" resource="0"
