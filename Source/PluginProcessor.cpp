@@ -230,14 +230,70 @@ juce::AudioProcessorEditor* MSFilterAudioProcessor::createEditor()
 }
 
 //==============================================================================
+void MSFilterAudioProcessor::setAppearanceTheme(int theme)
+{
+    const int safe=juce::jlimit(0,appearanceThemeCount-1,theme);
+    if(appearanceTheme.exchange(safe,std::memory_order_relaxed)!=safe)
+        updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+}
+
+void MSFilterAudioProcessor::setCutoffLinked(bool linked)
+{
+    if(cutoffLinked.exchange(linked,std::memory_order_relaxed)!=linked)
+        updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+}
+
+std::optional<MSPresets::Preset> MSFilterAudioProcessor::getPresetReference() const
+{
+    const juce::ScopedLock lock(presetReferenceLock);
+    return presetReference;
+}
+
+void MSFilterAudioProcessor::setPresetReference(const MSPresets::Preset& preset)
+{
+    {
+        const juce::ScopedLock lock(presetReferenceLock);
+        presetReference=preset;
+    }
+    updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+}
+
 void MSFilterAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if(auto xml=parameters.copyState().createXml()) copyXmlToBinary(*xml,destData);
+    if(auto xml=parameters.copyState().createXml())
+    {
+        // Full host state includes appearance; APVTS sound parameters do not.
+        xml->setAttribute("msAppearanceTheme",getAppearanceTheme());
+        xml->setAttribute("msCutoffLink",getCutoffLinked());
+        if(auto reference=getPresetReference())
+            xml->setAttribute("msPresetReference",MSPresets::toJson(*reference,true));
+        copyXmlToBinary(*xml,destData);
+    }
 }
 
 void MSFilterAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    if(auto xml=getXmlFromBinary(data,sizeInBytes)) if(xml->hasTagName(parameters.state.getType())) parameters.replaceState(juce::ValueTree::fromXml(*xml));
+    if(auto xml=getXmlFromBinary(data,sizeInBytes))
+    {
+        if(xml->hasTagName(parameters.state.getType()))
+        {
+            // Old states have no appearance field. New instances start in lavender;
+            // loading an old state into an existing instance leaves its colour intact.
+            if(xml->hasAttribute("msAppearanceTheme"))
+                appearanceTheme.store(juce::jlimit(0,appearanceThemeCount-1,
+                    xml->getIntAttribute("msAppearanceTheme",0)),std::memory_order_relaxed);
+            xml->removeAttribute("msAppearanceTheme");
+            cutoffLinked.store(xml->getBoolAttribute("msCutoffLink",false),std::memory_order_relaxed);
+            xml->removeAttribute("msCutoffLink");
+            {
+                const juce::ScopedLock lock(presetReferenceLock);
+                // Metadata never overrides the actual host-restored sound parameters.
+                presetReference=MSPresets::parse(xml->getStringAttribute("msPresetReference"));
+            }
+            xml->removeAttribute("msPresetReference");
+            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+        }
+    }
 }
 
 //==============================================================================

@@ -12,6 +12,7 @@
 #include <atomic>
 #include <complex>
 #include <array>
+#include "MSPresets.h"
 
 //==============================================================================
 /**
@@ -58,6 +59,16 @@ public:
 
 public:
     juce::AudioProcessorValueTreeState parameters;
+
+    // Non-automatable per-instance visual state, separate from sound parameters.
+    // Stable IDs: lavender, ice, amber, jade, silver.
+    static constexpr int appearanceThemeCount=5;
+    int getAppearanceTheme() const noexcept { return appearanceTheme.load(std::memory_order_relaxed); }
+    void setAppearanceTheme(int theme);
+    bool getCutoffLinked() const noexcept { return cutoffLinked.load(std::memory_order_relaxed); }
+    void setCutoffLinked(bool linked);
+    std::optional<MSPresets::Preset> getPresetReference() const;
+    void setPresetReference(const MSPresets::Preset& preset);
     std::atomic<float> meterPeak[4] {};
     std::atomic<bool> meterClip[4] {};
     std::atomic<double> graphRate {44100.0};
@@ -71,6 +82,10 @@ public:
         return true;
     }
 private:
+    std::atomic<int> appearanceTheme {0};
+    std::atomic<bool> cutoffLinked {false};
+    mutable juce::CriticalSection presetReferenceLock;
+    std::optional<MSPresets::Preset> presetReference;
     SpectrumFrame spectrumFrame {};
     std::atomic<bool> spectrumReady {false};
     int spectrumPos=0;
