@@ -1,5 +1,5 @@
 # MS Filter 1.0.0
-
+![MS Filter 1.0.0](Assets/MS-Filter-1.0.0.webp)
 **Free, open-source stereo and Mid/Side filter and saturation plugin.**  
 Released 1 January 2027 — Sorohan Multimedia.
 
